@@ -159,7 +159,7 @@ export async function getMonthCheckedDates(habitId, monthAnchorDate) {
   const year = anchor.getFullYear();
   const month = anchor.getMonth();
   const out = [];
-  Object.keys(checks).forEach((k) =&gt; {
+  Object.keys(checks).forEach((k) => {
     const d = fromYMD(k);
     if (d.getFullYear() === year &amp;&amp; d.getMonth() === month) out.push(d);
   });
