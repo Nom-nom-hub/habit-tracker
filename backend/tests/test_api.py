@@ -1,5 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
+import sys
+sys.path.insert(0, "/app")
 from backend.server import app, db
 
 client = TestClient(app)
