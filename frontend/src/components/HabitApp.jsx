@@ -112,7 +112,7 @@ function HabitCard({ habit, onRename, onDelete }) {
 
   const saveName = async () => {
     const trimmed = name.trim();
-    if (trimmed &amp;&amp; trimmed !== habit.name) {
+    if (trimmed && trimmed !== habit.name) {
       await onRename(habit.id, trimmed);
     }
     setEditing(false);
