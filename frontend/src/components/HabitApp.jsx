@@ -1,28 +1,22 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { Progress } from "./ui/progress";
-import { Separator } from "./ui/separator";
-import { Switch } from "./ui/switch";
-import { Calendar } from "./ui/calendar";
-import { Plus, Sun, Moon, Trash2, Edit3, Check, X } from "lucide-react";
+import { Card, CardContent } from "./ui/card";
+import HabitCard from "./HabitCard";
+import BackupTools from "./BackupTools";
+import { useToast } from "../hooks/use-toast";
 import {
   listHabits,
   createHabit,
   renameHabit,
   deleteHabit,
-  getCheckins,
-  toggleCheckin,
-  getStreak,
-  getLastNDays,
-  getWeeklyProgress,
-  getMonthCheckedDates,
-  dateUtils,
+  archiveHabit,
+  reorderHabit,
+  setGoal,
 } from "../mock/mock";
+import { Plus, Sun, Moon } from "lucide-react";
+import { Switch } from "./ui/switch";
 
-// Accent palette (sage/emerald tones)
 const accent = {
   ring: "ring-emerald-500",
   text: "text-emerald-700 dark:text-emerald-300",
@@ -58,156 +52,17 @@ function ThemeToggle() {
   );
 }
 
-function WeeklyStrip({ habitId, onToggle, checks }) {
-  const days = useMemo(() => getLastNDays(7), []);
-  return (
-    <div className="grid grid-cols-7 gap-2">
-      {days.map((d) => {
-        const ymd = dateUtils.toYMD(d);
-        const checked = !!checks[ymd];
-        return (
-          <Button
-            key={ymd}
-            variant={checked ? "default" : "outline"}
-            className={`h-10 rounded-md ${checked ? accent.btn : ""}`}
-            onClick={() => onToggle(d)}
-          >
-            <div className="flex flex-col items-center leading-none">
-              <span className="text-[10px] opacity-70">{d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0,2)}</span>
-              <span className="text-sm font-medium">{d.getDate()}</span>
-            </div>
-          </Button>
-        );
-      })}
-    </div>
-  );
-}
-
-function HabitCard({ habit, onRename, onDelete }) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(habit.name);
-  const [checks, setChecks] = useState({});
-  const [streak, setStreak] = useState(0);
-  const [progress, setProgress] = useState({ done: 0, total: 7, percent: 0 });
-  const [monthDates, setMonthDates] = useState([]);
-  const [monthAnchor, setMonthAnchor] = useState(new Date());
-
-  async function refresh() {
-    const c = await getCheckins(habit.id);
-    setChecks(c);
-    setStreak(await getStreak(habit.id));
-    setProgress(await getWeeklyProgress(habit.id));
-    setMonthDates(await getMonthCheckedDates(habit.id, monthAnchor));
-  }
-
-  useEffect(() => {
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [habit.id, monthAnchor]);
-
-  const handleToggle = async (date) => {
-    await toggleCheckin(habit.id, date);
-    refresh();
-  };
-
-  const saveName = async () => {
-    const trimmed = name.trim();
-    if (trimmed && trimmed !== habit.name) {
-      await onRename(habit.id, trimmed);
-    }
-    setEditing(false);
-  };
-
-  // For calendar multi selection diffing
-  const handleCalendarSelect = async (selected) => {
-    // selected can be Date[] or undefined depending on calendar implementation
-    // We'll compute diffs against current monthDates
-    const prevSet = new Set(monthDates.map((d) => dateUtils.toYMD(d)));
-    const nextArr = (selected || []).map((d) => dateUtils.toYMD(dateUtils.startOfDay(d)));
-    const nextSet = new Set(nextArr);
-    // additions
-    const added = nextArr.filter((k) => !prevSet.has(k));
-    // removals
-    const removed = Array.from(prevSet).filter((k) => !nextSet.has(k));
-    // toggle accordingly
-    for (const k of added) await toggleCheckin(habit.id, dateUtils.fromYMD(k));
-    for (const k of removed) await toggleCheckin(habit.id, dateUtils.fromYMD(k));
-    refresh();
-  };
-
-  return (
-    <Card className={`border ${accent.border} bg-card`}> 
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`h-8 w-1.5 rounded-full bg-emerald-500`} />
-          {editing ? (
-            <div className="flex items-center gap-2">
-              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveName()} className="w-56" />
-              <Button size="icon" className={accent.btn} onClick={saveName} aria-label="Save name"><Check size={16} /></Button>
-              <Button size="icon" variant="outline" onClick={() => { setName(habit.name); setEditing(false); }} aria-label="Cancel edit"><X size={16} /></Button>
-            </div>
-          ) : (
-            <CardTitle className="text-lg flex items-center gap-2">
-              <span>{habit.name}</span>
-              <Button size="icon" variant="ghost" onClick={() => setEditing(true)} aria-label="Rename habit"><Edit3 size={16} /></Button>
-            </CardTitle>
-          )}
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="text-sm opacity-80"><span className="font-medium">Streak:</span> {streak}🔥</div>
-          <Button size="icon" variant="ghost" onClick={() => onDelete(habit.id)} aria-label="Delete habit" className="text-red-500 hover:text-red-600"><Trash2 size={18} /></Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Tabs defaultValue="week" className="w-full">
-          <TabsList>
-            <TabsTrigger value="week">Week</TabsTrigger>
-            <TabsTrigger value="calendar">Calendar</TabsTrigger>
-          </TabsList>
-          <TabsContent value="week" className="space-y-3">
-            <WeeklyStrip habitId={habit.id} onToggle={handleToggle} checks={checks} />
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs opacity-70">
-                <span>{progress.done} / {progress.total} days</span>
-                <span>{progress.percent}%</span>
-              </div>
-              <Progress value={progress.percent} className="h-2" />
-            </div>
-          </TabsContent>
-          <TabsContent value="calendar">
-            <div className="sm:flex sm:items-start sm:justify-between gap-4">
-              <div className="rounded-md p-2 border bg-background">
-                <Calendar
-                  mode="multiple"
-                  selected={monthDates}
-                  onSelect={handleCalendarSelect}
-                  onMonthChange={(m) => setMonthAnchor(m)}
-                  className="rounded-md"
-                />
-              </div>
-              <div className="mt-4 sm:mt-0 min-w-[220px] space-y-2">
-                <div className={`text-sm ${accent.text}`}>
-                  Tip: Tap days on the calendar to mark/unmark.
-                </div>
-                <div className="text-sm opacity-80">Completed this month: {monthDates.length}</div>
-                <Separator />
-                <div className="text-xs opacity-70">Anchor month: {monthAnchor.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</div>
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function HabitApp() {
   const [habits, setHabits] = useState([]);
+  const [archived, setArchived] = useState([]);
   const [newName, setNewName] = useState("");
+  const { toast } = useToast();
 
   const refresh = async () => {
     const list = await listHabits();
+    const arch = await listHabits({ includeArchived: true }).then((l) => l.filter((h) => h.archived));
     setHabits(list);
+    setArchived(arch);
   };
 
   useEffect(() => {
@@ -219,16 +74,37 @@ export default function HabitApp() {
     if (!trimmed) return;
     await createHabit(trimmed);
     setNewName("");
+    toast({ title: "Habit added" });
     refresh();
   };
 
   const rename = async (id, name) => {
     await renameHabit(id, name);
+    toast({ title: "Habit renamed" });
     refresh();
   };
 
   const remove = async (id) => {
     await deleteHabit(id);
+    toast({ title: "Habit deleted" });
+    refresh();
+  };
+
+  const archive = async (id, value) => {
+    await archiveHabit(id, value);
+    toast({ title: value ? "Habit archived" : "Habit unarchived" });
+    refresh();
+  };
+
+  const reorder = async (id, dir) => {
+    const ok = await reorderHabit(id, dir);
+    if (!ok) return;
+    refresh();
+  };
+
+  const changeGoal = async (id, g) => {
+    await setGoal(id, g);
+    toast({ title: "Goal updated" });
     refresh();
   };
 
@@ -266,7 +142,7 @@ export default function HabitApp() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {habits.map((h) => (
-            <HabitCard key={h.id} habit={h} onRename={rename} onDelete={remove} />
+            <HabitCard key={h.id} habit={h} onRename={rename} onDelete={remove} onArchive={archive} onReorder={reorder} onGoalChange={changeGoal} />
           ))}
           {habits.length === 0 && (
             <Card>
@@ -276,8 +152,21 @@ export default function HabitApp() {
             </Card>
           )}
         </div>
+
+        {archived.length > 0 && (
+          <div className="space-y-3">
+            <div className="text-sm font-medium opacity-80">Archived</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {archived.map((h) => (
+                <HabitCard key={h.id} habit={h} onRename={rename} onDelete={remove} onArchive={archive} onReorder={reorder} onGoalChange={changeGoal} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <BackupTools onAfterChange={refresh} />
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs opacity-60">Local storage only • Your data stays in this browser</footer>
+      <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs opacity-60">IndexedDB + Backups • Data stays on this device</footer>
     </div>
   );
 }
