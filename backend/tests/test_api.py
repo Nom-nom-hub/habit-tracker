@@ -1,15 +1,16 @@
 import sys
 sys.path.insert(0, "/app")
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from backend.server import app
 
 USERNAME = "user_qa"
 PASSWORD = "secret123"
 
-@pytest.mark.anyio
+@pytest.mark.anyio("asyncio")
 async def test_flow():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
         # register or login
         r = await client.post("/api/auth/register", json={"username": USERNAME, "password": PASSWORD})
         if r.status_code not in (200, 201):
