@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Progress } from "./ui/progress";
 import { Separator } from "./ui/separator";
 import { Calendar } from "./ui/calendar";
+import { ScrollArea } from "./ui/scroll-area";
 import { ArrowDown, ArrowUp, Check, Edit3, Trash2, X, ArchiveRestore, Archive } from "lucide-react";
 import {
   getCheckins,
@@ -26,24 +27,50 @@ const accent = {
 function WeeklyStrip({ onToggle, checks }) {
   const days = useMemo(() => getLastNDays(7), []);
   return (
-    <div className="grid grid-cols-7 gap-2">
-      {days.map((d) => {
-        const ymd = dateUtils.toYMD(d);
-        const checked = !!checks[ymd];
-        return (
-          <Button
-            key={ymd}
-            variant={checked ? "default" : "outline"}
-            className={`h-10 rounded-md ${checked ? accent.btn : ""}`}
-            onClick={() => onToggle(d)}
-          >
-            <div className="flex flex-col items-center leading-none">
-              <span className="text-[10px] opacity-70">{d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0,2)}</span>
-              <span className="text-sm font-medium">{d.getDate()}</span>
-            </div>
-          </Button>
-        );
-      })}
+    <div>
+      {/* Mobile: horizontal scroll, Desktop: 7-column grid */}
+      <div className="block sm:hidden">
+        <ScrollArea className="w-full">
+          <div className="flex gap-2 pr-2 py-1">
+            {days.map((d) => {
+              const ymd = dateUtils.toYMD(d);
+              const checked = !!checks[ymd];
+              return (
+                <Button
+                  key={ymd}
+                  variant={checked ? "default" : "outline"}
+                  className={`h-9 min-w-[44px] rounded-md ${checked ? accent.btn : ""}`}
+                  onClick={() => onToggle(d)}
+                >
+                  <div className="flex flex-col items-center leading-none">
+                    <span className="text-[10px] opacity-70">{d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0,2)}</span>
+                    <span className="text-sm font-medium">{d.getDate()}</span>
+                  </div>
+                </Button>
+              );
+            })}
+          </div>
+        </ScrollArea>
+      </div>
+      <div className="hidden sm:grid sm:grid-cols-7 sm:gap-2">
+        {days.map((d) => {
+          const ymd = dateUtils.toYMD(d);
+          const checked = !!checks[ymd];
+          return (
+            <Button
+              key={ymd}
+              variant={checked ? "default" : "outline"}
+              className={`h-10 rounded-md ${checked ? accent.btn : ""}`}
+              onClick={() => onToggle(d)}
+            >
+              <div className="flex flex-col items-center leading-none">
+                <span className="text-[10px] opacity-70">{d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0,2)}</span>
+                <span className="text-sm font-medium">{d.getDate()}</span>
+              </div>
+            </Button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -91,23 +118,23 @@ export default function HabitCard({ habit, onRename, onDelete, onArchive, onReor
 
   return (
     <Card className={`border ${accent.border} bg-card`}> 
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`h-8 w-1.5 rounded-full bg-emerald-500`} />
+      <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className={`h-8 w-1.5 rounded-full bg-emerald-500 shrink-0`} />
           {editing ? (
-            <div className="flex items-center gap-2">
-              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveName()} className="w-56" />
+            <div className="flex items-center gap-2 min-w-0">
+              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveName()} className="w-full sm:w-56" />
               <Button size="icon" className={accent.btn} onClick={saveName} aria-label="Save name"><Check size={16} /></Button>
               <Button size="icon" variant="outline" onClick={() => { setName(habit.name); setEditing(false); }} aria-label="Cancel edit"><X size={16} /></Button>
             </div>
           ) : (
-            <CardTitle className="text-lg flex items-center gap-2">
-              <span>{habit.name}</span>
+            <CardTitle className="text-lg flex items-center gap-2 truncate">
+              <span className="truncate">{habit.name}</span>
               <Button size="icon" variant="ghost" onClick={() => setEditing(true)} aria-label="Rename habit"><Edit3 size={16} /></Button>
             </CardTitle>
           )}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center flex-wrap gap-2 sm:gap-3">
           <div className="text-xs sm:text-sm opacity-80 flex items-center gap-2">
             <span className="font-medium">Streak:</span> {streak}🔥
           </div>
@@ -130,15 +157,17 @@ export default function HabitCard({ habit, onRename, onDelete, onArchive, onReor
             <Button size="icon" variant="ghost" onClick={() => onReorder(habit.id, 'up')} aria-label="Move up"><ArrowUp size={16} /></Button>
             <Button size="icon" variant="ghost" onClick={() => onReorder(habit.id, 'down')} aria-label="Move down"><ArrowDown size={16} /></Button>
           </div>
-          <Button size="icon" variant="ghost" onClick={() => onArchive(habit.id, !habit.archived)} aria-label={habit.archived ? "Unarchive" : "Archive"}>
-            {habit.archived ? <ArchiveRestore size={18}/> : <Archive size={18}/>} 
-          </Button>
-          <Button size="icon" variant="ghost" onClick={() => onDelete(habit.id)} aria-label="Delete habit" className="text-red-500 hover:text-red-600"><Trash2 size={18} /></Button>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" onClick={() => onArchive(habit.id, !habit.archived)} aria-label={habit.archived ? "Unarchive" : "Archive"}>
+              {habit.archived ? <ArchiveRestore size={18}/> : <Archive size={18}/>} 
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => onDelete(habit.id)} aria-label="Delete habit" className="text-red-500 hover:text-red-600"><Trash2 size={18} /></Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <Tabs defaultValue="week" className="w-full">
-          <TabsList>
+          <TabsList className="w-full sm:w-auto">
             <TabsTrigger value="week">Week</TabsTrigger>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
           </TabsList>

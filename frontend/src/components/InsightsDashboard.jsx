@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { ScrollArea } from "./ui/scroll-area";
 import { getAllData, dateUtils } from "../mock/mock";
 
 const accent = {
   text: "text-emerald-700 dark:text-emerald-300",
   tile: [
-    "bg-gray-200 dark:bg-gray-700", // 0
-    "bg-emerald-100 dark:bg-emerald-900/40", // 1
-    "bg-emerald-200 dark:bg-emerald-900/60", // 2
-    "bg-emerald-300 dark:bg-emerald-900/80", // 3
-    "bg-emerald-400 dark:bg-emerald-800", // 4
+    "bg-gray-200 dark:bg-gray-700",
+    "bg-emerald-100 dark:bg-emerald-900/40",
+    "bg-emerald-200 dark:bg-emerald-900/60",
+    "bg-emerald-300 dark:bg-emerald-900/80",
+    "bg-emerald-400 dark:bg-emerald-800",
   ],
 };
 
@@ -41,7 +42,6 @@ export default function InsightsDashboard() {
       return { date: d, level, count, total: totalHabits };
     });
 
-    // Weekly goals summary for each habit (last 7 days)
     const now = dateUtils.startOfDay(dateUtils.today());
     const week = [];
     for (let i = 6; i >= 0; i--) week.push(dateUtils.toYMD(dateUtils.addDays(now, -i)));
@@ -61,16 +61,17 @@ export default function InsightsDashboard() {
       <CardContent className="space-y-4">
         <div>
           <div className="text-sm font-medium mb-2">Last 30 days</div>
-          <div className="grid grid-cols-30 gap-1"
-               style={{ display: 'grid', gridTemplateColumns: 'repeat(30, minmax(10px, 1fr))' }}>
-            {grid.map((g) => (
-              <div key={dateUtils.toYMD(g.date)} className={`h-4 rounded ${accent.tile[g.level]}`} title={`${g.count}/${g.total} on ${g.date.toLocaleDateString()}`} />
-            ))}
-          </div>
+          <ScrollArea className="w-full">
+            <div className="grid gap-1 pb-1 pr-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(30, minmax(10px, 1fr))', minWidth: 30 * 14 }}>
+              {grid.map((g) => (
+                <div key={dateUtils.toYMD(g.date)} className={`h-4 rounded ${accent.tile[g.level]}`} title={`${g.count}/${g.total} on ${g.date.toLocaleDateString()}`} />
+              ))}
+            </div>
+          </ScrollArea>
         </div>
         <div>
           <div className="text-sm font-medium mb-2">Weekly goals</div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
             {goalSummary.map((g) => (
               <div key={g.id} className="text-xs rounded-md border p-2 flex items-center justify-between">
                 <span className="truncate mr-3">{g.name}</span>

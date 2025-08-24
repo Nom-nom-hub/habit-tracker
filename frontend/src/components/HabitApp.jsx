@@ -110,18 +110,18 @@ export default function HabitApp() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
-        <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between">
+        <div className="mx-auto max-w-5xl px-3 sm:px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-semibold">H</div>
             <div>
-              <h1 className="text-xl font-semibold">Habit Tracker</h1>
-              <p className="text-xs opacity-70">Build better routines — one check at a time</p>
+              <h1 className="text-lg sm:text-xl font-semibold">Habit Tracker</h1>
+              <p className="text-[10px] sm:text-xs opacity-70">Build better routines — one check at a time</p>
             </div>
           </div>
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-5xl px-3 sm:px-4 py-6 space-y-6">
         <Card className={`border ${accent.border} ${accent.bgSoft}`}>
           <CardContent className="py-4">
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
@@ -132,7 +132,7 @@ export default function HabitApp() {
                 onKeyDown={(e) => e.key === 'Enter' && add()}
                 className={`focus-visible:${accent.ring}`}
               />
-              <Button onClick={add} className={`${accent.btn} inline-flex gap-2`}>
+              <Button onClick={add} className={`${accent.btn} inline-flex gap-2 w-full sm:w-auto`}>
                 <Plus size={16} /> Add Habit
               </Button>
             </div>
@@ -167,7 +167,7 @@ export default function HabitApp() {
 
         <BackupTools onAfterChange={refresh} />
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs opacity-60">IndexedDB + Backups • Data stays on this device</footer>
+      <footer className="mx-auto max-w-5xl px-3 sm:px-4 pb-8 text-[10px] sm:text-xs opacity-60">IndexedDB + Backups • Data stays on this device</footer>
     </div>
   );
 }
