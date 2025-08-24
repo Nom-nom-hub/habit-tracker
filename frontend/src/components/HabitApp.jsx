@@ -142,7 +142,7 @@ function HabitCard({ habit, onRename, onDelete }) {
           <div className={`h-8 w-1.5 rounded-full bg-emerald-500`} />
           {editing ? (
             <div className="flex items-center gap-2">
-              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' &amp;&amp; saveName()} className="w-56" />
+              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveName()} className="w-56" />
               <Button size="icon" className={accent.btn} onClick={saveName} aria-label="Save name"><Check size={16} /></Button>
               <Button size="icon" variant="outline" onClick={() => { setName(habit.name); setEditing(false); }} aria-label="Cancel edit"><X size={16} /></Button>
             </div>
