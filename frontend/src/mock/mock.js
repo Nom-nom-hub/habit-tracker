@@ -170,7 +170,7 @@ export async function upsertManyCheckins(habitId, ymdArray, value) {
   // helper for calendar multi-select diffs
   const db = loadDB();
   db.checkins[habitId] = db.checkins[habitId] || {};
-  ymdArray.forEach((k) =&gt; {
+  ymdArray.forEach((k) => {
     if (value) db.checkins[habitId][k] = true;
     else delete db.checkins[habitId][k];
   });
