@@ -70,7 +70,6 @@ export default function HabitCard({ habit, onRename, onDelete, onArchive, onReor
 
   useEffect(() => {
     refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habit.id, monthAnchor]);
 
   const handleToggle = async (date) => {
