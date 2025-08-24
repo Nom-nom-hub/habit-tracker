@@ -268,7 +268,7 @@ export default function HabitApp() {
           {habits.map((h) => (
             <HabitCard key={h.id} habit={h} onRename={rename} onDelete={remove} />
           ))}
-          {habits.length === 0 &amp;&amp; (
+          {habits.length === 0 && (
             <Card>
               <CardContent className="py-6 text-sm opacity-80">
                 No habits yet. Add your first habit to get started!
