@@ -147,7 +147,7 @@ export function getLastNDays(n) {
 export async function getWeeklyProgress(habitId) {
   const days = getLastNDays(7);
   const checks = await getCheckins(habitId);
-  const done = days.filter((d) =&gt; checks[toYMD(d)]).length;
+  const done = days.filter((d) => checks[toYMD(d)]).length;
   return { done, total: days.length, percent: Math.round((done / days.length) * 100) };
 }
 
