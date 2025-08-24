@@ -254,7 +254,7 @@ export default function HabitApp() {
                 placeholder="Add a habit (e.g., Meditate)"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' &amp;&amp; add()}
+                onKeyDown={(e) => e.key === 'Enter' && add()}
                 className={`focus-visible:${accent.ring}`}
               />
               <Button onClick={add} className={`${accent.btn} inline-flex gap-2`}>
