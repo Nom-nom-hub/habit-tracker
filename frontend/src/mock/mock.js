@@ -8,7 +8,7 @@ import localforage from "localforage";
 
 // Keys
 const DB_KEY = "habitTracker_db_v2";
-const BACKUP_KEY = "habitTracker_backups_v2"; // array of {id, ts, label?, data}
+const BACKUP_KEY = "habitTracker_backups_v2"; // array of {id, ts, label?, data | dataEnc}
 
 // Configure localforage
 localforage.config({
@@ -80,10 +80,6 @@ export async function listHabits(opts = { includeArchived: false }) {
   return list;
 }
 
-export async function listArchivedHabits() {
-  return listHabits({ includeArchived: true }).then((l) => l.filter((h) => h.archived));
-}
-
 export async function createHabit(name) {
   const db = await loadDB();
   const h = { id: uid(), name, createdAt: Date.now(), archived: false, goalPerWeek: 5, order: db.habits.length };
@@ -123,7 +119,6 @@ export async function reorderHabit(id, direction) {
   const tmp = db.habits[idx];
   db.habits[idx] = db.habits[swapWith];
   db.habits[swapWith] = tmp;
-  // normalize order
   db.habits.forEach((h, i) => (h.order = i));
   await saveDB(db);
   return true;
@@ -133,7 +128,6 @@ export async function deleteHabit(id) {
   const db = await loadDB();
   db.habits = db.habits.filter((h) => h.id !== id);
   delete db.checkins[id];
-  // normalize order
   db.habits.forEach((h, i) => (h.order = i));
   await saveDB(db);
   return true;
@@ -188,7 +182,6 @@ export async function getWeeklyProgress(habitId) {
 }
 
 export async function getMonthCheckedDates(habitId, monthAnchorDate) {
-  // Return Date[] of checked dates within the month of monthAnchorDate
   const db = await loadDB();
   const checks = db.checkins[habitId] || {};
   const anchor = startOfDay(monthAnchorDate || today());
@@ -219,7 +212,16 @@ export async function createBackupSnapshot(label) {
   const backups = (await localforage.getItem(BACKUP_KEY)) || [];
   const snap = { id: uid(), ts: Date.now(), label: label || "snapshot", data: db };
   backups.unshift(snap);
-  // keep last 10
+  const trimmed = backups.slice(0, 10);
+  await localforage.setItem(BACKUP_KEY, trimmed);
+  return snap;
+}
+
+export async function createEncryptedBackupSnapshot(payload) {
+  // payload: { encObject }
+  const backups = (await localforage.getItem(BACKUP_KEY)) || [];
+  const snap = { id: uid(), ts: Date.now(), label: "snapshot(enc)", dataEnc: payload, enc: true };
+  backups.unshift(snap);
   const trimmed = backups.slice(0, 10);
   await localforage.setItem(BACKUP_KEY, trimmed);
   return snap;
@@ -234,8 +236,12 @@ export async function restoreFromBackup(backupId) {
   const backups = (await localforage.getItem(BACKUP_KEY)) || [];
   const found = backups.find((b) => b.id === backupId);
   if (!found) return false;
-  await localforage.setItem(DB_KEY, found.data);
-  return true;
+  if (found.data) {
+    await localforage.setItem(DB_KEY, found.data);
+    return true;
+  }
+  // For encrypted snapshots, caller must handle decryption and then call importDB on plain JSON
+  return false;
 }
 
 export async function deleteBackup(backupId) {
@@ -256,7 +262,6 @@ export async function importDB(jsonString) {
     if (!parsed || !Array.isArray(parsed.habits) || typeof parsed.checkins !== 'object') {
       throw new Error('Invalid format');
     }
-    // normalize order
     parsed.habits.forEach((h, i) => {
       if (typeof h.order !== 'number') h.order = i;
       if (typeof h.goalPerWeek !== 'number') h.goalPerWeek = 5;
@@ -271,4 +276,5 @@ export async function importDB(jsonString) {
   }
 }
 
+export async function getAllData() { return await loadDB(); }
 export const dateUtils = { toYMD, fromYMD, startOfDay, addDays, today };

@@ -4,6 +4,7 @@ import { Input } from "./ui/input";
 import { Card, CardContent } from "./ui/card";
 import HabitCard from "./HabitCard";
 import BackupTools from "./BackupTools";
+import InsightsDashboard from "./InsightsDashboard";
 import { useToast } from "../hooks/use-toast";
 import {
   listHabits,
@@ -65,9 +66,7 @@ export default function HabitApp() {
     setArchived(arch);
   };
 
-  useEffect(() => {
-    refresh();
-  }, []);
+  useEffect(() => { refresh(); }, []);
 
   const add = async () => {
     const trimmed = newName.trim();
@@ -139,6 +138,8 @@ export default function HabitApp() {
             </div>
           </CardContent>
         </Card>
+
+        <InsightsDashboard />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {habits.map((h) => (
